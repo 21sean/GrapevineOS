@@ -43,7 +43,7 @@
     "@langfuse/langchain": "^5.11.1",
     "@langfuse/otel": "^5.11.1",
     "@mozilla/readability": "^0.6.0",
-    "@opentelemetry/sdk-node": "^0.301.2",
+    "@opentelemetry/sdk-node": "^0.222.0",
     "@supabase/supabase-js": "2.119.2",
     "deepeval": "^0.9.26",
     "dotenv": "^18.0.9",
