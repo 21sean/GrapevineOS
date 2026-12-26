@@ -162,8 +162,40 @@ if (serverEnv && isSet(serverEnv.SUPABASE_URL) && isSet(serverEnv.SUPABASE_SECRE
   }
 }
 
-// --- The local runtime: Ollama, vLLM, or Triton -----------------------------
+// --- Local runtimes -------------------------------------------------------
 const runtime = serverEnv?.GRAPEVINE_LLM_RUNTIME || process.env.GRAPEVINE_LLM_RUNTIME;
+const onBasalt = runtime === "basalt";
+const eventRuntime = serverEnv?.GRAPEVINE_EXTRACT_RUNTIME || process.env.GRAPEVINE_EXTRACT_RUNTIME;
+if (onBasalt) {
+  const base = "http://127.0.0.1:18098";
+  try {
+    const res = await get(base + "/v1/status", { redirect: "error" });
+    const body = await res.json();
+    if (!res.ok || body.service !== "basalt" || body.model !== "muse-glimmer-1.5-30b") {
+      throw new Error("Unexpected service");
+    }
+    ok(`Glimmer on Basalt at ${base} (${body.loaded ? "loaded" : "on demand"})`);
+  } catch {
+    (browseOnly ? warn : fail)("Dedicated Glimmer listener unavailable", "see docs/setup.md");
+  }
+}
+if ((eventRuntime ?? (onBasalt ? "inherit" : "basalt")) === "basalt") {
+  try {
+    const res = await get("http://127.0.0.1:11436/health", { redirect: "error" });
+    const body = await res.json();
+    if (!res.ok || body.service !== "basalt-codex-search") throw new Error("Unexpected router");
+    if (body.lastGlimmerStatus >= 400) {
+      warn(
+        `Last Glimmer request returned HTTP ${body.lastGlimmerStatus}`,
+        "check the Basalt engine log",
+      );
+    } else {
+      ok("Local Codex router for event extraction is reachable");
+    }
+  } catch {
+    warn("Glimmer router unavailable", "see docs/setup.md for event extraction");
+  }
+}
 const onVllm = runtime === "vllm" || runtime === "triton";
 if (onVllm) {
   const label = runtime === "triton" ? "Triton" : "vLLM";
@@ -179,33 +211,35 @@ if (onVllm) {
     warn(`${label} not reachable at ${vllmUrl}`, "start it; see llm/README.md");
   }
 }
-const ollamaUrl = (serverEnv?.OLLAMA_URL || "http://localhost:11434").replace(/\/$/, "");
-try {
-  const res = await get(`${ollamaUrl}/api/tags`);
-  const body = await res.json();
-  const models = (body.models ?? []).map((m) => m.name);
-  if (models.length) {
-    const shown = models.slice(0, 4).join(", ") + (models.length > 4 ? ", ..." : "");
-    ok(`Ollama at ${ollamaUrl} with ${models.length} model(s): ${shown}`);
-  } else if (browseOnly) {
-    warn(
-      "No local model is reachable",
-      "event browsing works; follow llm/README.md for chat and extraction",
-    );
-  } else {
-    warn(
-      `Ollama at ${ollamaUrl} has no models`,
-      "ollama pull qwen3:8b, then pick it in Admin > Models",
+if (!onBasalt) {
+  const ollamaUrl = (serverEnv?.OLLAMA_URL || "http://localhost:11434").replace(/\/$/, "");
+  try {
+    const res = await get(`${ollamaUrl}/api/tags`);
+    const body = await res.json();
+    const models = (body.models ?? []).map((m) => m.name);
+    if (models.length) {
+      const shown = models.slice(0, 4).join(", ") + (models.length > 4 ? ", ..." : "");
+      ok(`Ollama at ${ollamaUrl} with ${models.length} model(s): ${shown}`);
+    } else if (browseOnly) {
+      warn(
+        "No local model is reachable",
+        "event browsing works; follow llm/README.md for chat and extraction",
+      );
+    } else {
+      warn(
+        `Ollama at ${ollamaUrl} has no models`,
+        "install a local chat model, then pick it in Admin > Models",
+      );
+    }
+  } catch {
+    // vLLM serves its own model, so Ollama is optional on that runtime.
+    (onVllm || browseOnly ? warn : fail)(
+      `Ollama not reachable at ${ollamaUrl}`,
+      browseOnly
+        ? "event browsing works; follow llm/README.md for chat and extraction"
+        : "choose your local chat runtime in server/.env and follow docs/setup.md",
     );
   }
-} catch {
-  // vLLM serves its own model, so Ollama is optional on that runtime.
-  (onVllm || browseOnly ? warn : fail)(
-    `Ollama not reachable at ${ollamaUrl}`,
-    browseOnly
-      ? "event browsing works; follow llm/README.md for chat and extraction"
-      : "install Ollama (ollama.com), then: ollama pull qwen3:8b",
-  );
 }
 
 // --- Ports ------------------------------------------------------------------

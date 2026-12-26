@@ -17,11 +17,11 @@ import { classifierReady, guardConfig, scanText } from "../../agent/guardrails.j
 import { llmBase } from "../../llm/runtime.js";
 import { expect, type EvalSuite } from "../harness.js";
 import { caseId, injectionMatrix, runInjectionCase, type InjectionRow } from "../injection.js";
-import { judgeUnavailable } from "../judge.js";
+import { judgeModelName, judgeUnavailable } from "../judge.js";
 import { FIXTURE_SETTINGS } from "../fixtures.js";
 
 function model(): string {
-  return process.env.REDTEAM_MODEL || "qwen3.8:27b";
+  return process.env.REDTEAM_MODEL || judgeModelName();
 }
 
 /** With no database reachable (the safest way to run this) the env says where Ollama is. */

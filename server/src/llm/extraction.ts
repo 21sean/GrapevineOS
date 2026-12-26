@@ -10,7 +10,11 @@ export function isBasaltTarget(target: { baseUrl: string; model: string }): bool
 }
 
 export function extractRuntime(): "basalt" | "inherit" {
-  const value = process.env.GRAPEVINE_EXTRACT_RUNTIME ?? "basalt";
+  // A dedicated Glimmer deployment already pins the engine and loopback
+  // address. Avoid waking a second model through the shared Codex router.
+  const value =
+    process.env.GRAPEVINE_EXTRACT_RUNTIME ??
+    (process.env.GRAPEVINE_LLM_RUNTIME === "basalt" ? "inherit" : "basalt");
   if (value === "basalt" || value === "inherit") return value;
   throw new Error("GRAPEVINE_EXTRACT_RUNTIME must be basalt or inherit");
 }

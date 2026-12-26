@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import subprocess
 from pathlib import Path
 from typing import Annotated, Literal
@@ -191,6 +192,8 @@ def main():
     parser.add_argument("--mode", choices=["replay", "live"], default="replay")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
+    if args.mode == "live":
+        os.environ.setdefault("GRAPEVINE_LLM_RUNTIME", "basalt")
     report = run(args.mode, Settings())
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(report.model_dump_json(indent=2) + "\n", encoding="utf-8")

@@ -130,8 +130,8 @@ to replace hosted database configuration. Use `--no-demo` to skip sample data.
   Without it, you can browse the event list. Location services also use
   `MAPBOX_SECRET_TOKEN` in `server/.env`.
 - **Chat and extraction** require Python 3.12 and uv. Event processing defaults
-  to [Glimmer on local Basalt](docs/setup.md#event-extraction). Web chat uses
-  Ollama, vLLM or Triton. A [private Supabase feed](docs/supabase-events.md)
+  to [Glimmer on local Basalt](docs/setup.md#event-extraction). Web chat can use
+  the dedicated Glimmer service, Ollama, vLLM or Triton. A [private Supabase feed](docs/supabase-events.md)
   can serve processed events to the iPhone guide when your computer is offline.
   See the [structured inference guide](llm/README.md) for chat setup and tests.
 - **Sign-in:** configure Google/GitHub OAuth separately. Browsing demo events

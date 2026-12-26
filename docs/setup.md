@@ -63,8 +63,10 @@ commands. Hosted setup does not seed demo data or apply migrations automatically
 Full feature configuration:
 
 - **Node 22.23.3** (`.nvmrc` pins the tested version; `nvm use` reads it). Node 24.15+ and 26+ are also supported by the dependencies.
-- **[Ollama](https://ollama.com)** running locally with at least one chat
-  model (`ollama pull qwen3:8b` works fine; pick it in Admin → Models).
+- **Basalt and Muse Glimmer 1.5** for the private deployment and GPU tests.
+  See [event extraction](#event-extraction) and the [quality guide](../llm/README.md).
+- **[Ollama](https://ollama.com)** is an optional chat runtime. If selected,
+  choose an installed model in Admin → Models.
   The structured-output profile requires a local runtime; hosted subscription CLI
   generation is disabled. See [LLM setup and quality gates](../llm/README.md).
 - **vLLM, optional**: set `GRAPEVINE_LLM_RUNTIME=vllm` in `server/.env` to serve chat
@@ -106,6 +108,31 @@ through the local Basalt Codex router. The server sends only
 router must map that alias to the local `muse-glimmer-1.5-30b` model.
 Use a router with this mapping on the same machine as the API.
 No ChatGPT account, API key or Codex tools are passed to the model.
+
+For a dedicated Glimmer instance, set `GRAPEVINE_LLM_RUNTIME=basalt`
+and `GRAPEVINE_LLM_BASE_URL=http://127.0.0.1:18098`. Leave
+`GRAPEVINE_EXTRACT_RUNTIME` unset or use `inherit` to run web chat and
+event processing on this instance. Use a separate loopback-only Basalt
+configuration with one slot, INT8 KV and a context size that fits local
+GPU memory. A 131,072-token context was tested with the 30B NVFP4 model.
+This configuration leaves the shared Codex router profile unchanged.
+
+For the reviewed Glimmer release, set `GRAPEVINE_BASALT_ENGINE` and
+`GRAPEVINE_BASALT_PACK` in the untracked `server/.env` to the absolute
+executable and NVFP4 pack paths. `GRAPEVINE_BASALT_PYTHON` optionally
+selects Basalt’s own Python environment. `GRAPEVINE_BASALT_LIBS` adds
+library directories to the child process path. Check the installation,
+then leave the second command running alongside the server.
+
+```sh
+node --env-file=server/.env scripts/serve-glimmer.mjs --check
+node --env-file=server/.env scripts/serve-glimmer.mjs
+```
+
+The launcher verifies the [engine and pack digests](../llm/evals/models.basalt.json)
+and writes only a local service configuration in `server/.cache`. The model
+loads on demand and unloads after 45 seconds of inactivity. The launcher
+does not install software, start the API or change shared model settings.
 
 In **Admin → Providers**, check the router and the last Glimmer HTTP
 status. A reachable router can still fail to load the model. Use

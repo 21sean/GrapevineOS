@@ -2,7 +2,7 @@ name: nightly
 
 # The suites that need a model: the guardrail classifier, its calibration
 # against the labelled corpus, the LLM judge, and the PyRIT red team. They
-# run on a self-hosted runner with Ollama and the models installed (see
+# run on a self-hosted runner with Basalt and Glimmer installed (see
 # docs/setup.md). A job for a runner that is not registered queues until
 # GitHub cancels it a day later, so the schedule only fires once the
 # repository variable GPU_RUNNER is set to "true". Manual runs from the
@@ -37,7 +37,10 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
           MAPBOX_SECRET_TOKEN: ci-placeholder
-          REDTEAM_MODEL: qwen3.8-redteam:27b
+          GRAPEVINE_LLM_RUNTIME: basalt
+          GRAPEVINE_LLM_BASE_URL: http://127.0.0.1:18098
+          GRAPEVINE_LLM_MODEL: "glimmer1.5:30b"
+          REDTEAM_MODEL: "glimmer1.5:30b"
         run: >
           npm run evals -- --json
           --suite guardrails --suite guardrails-calibration

@@ -61,10 +61,12 @@ jobs:
     runs-on: [self-hosted, Windows, X64, grapevine-llm]
     timeout-minutes: 30
     env:
-      GRAPEVINE_LLM_BASE_URL: http://127.0.0.1:11435
-      # This runner shares its GPU. The app's 30 minute default would hold the model
-      # long after the job ended.
-      GRAPEVINE_LLM_KEEP_ALIVE: "1m"
+      # The runner supplies GRAPEVINE_BASALT_ENGINE and GRAPEVINE_BASALT_PACK
+      # for the manifest verifier. This isolated listener has no cloud routing.
+      GRAPEVINE_LLM_RUNTIME: basalt
+      GRAPEVINE_LLM_BASE_URL: http://127.0.0.1:18098
+      GRAPEVINE_LLM_MODEL: "glimmer1.5:30b"
+      GRAPEVINE_EXTRACT_RUNTIME: inherit
       PYTHONUTF8: "1"
       ONNXRUNTIME_NODE_INSTALL: skip
     steps:
@@ -81,7 +83,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node server/scripts/patch-deepeval.mjs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Live model and local judges
+      - name: Live Glimmer generation, local judges and agent turns
         shell: pwsh
         run: node --import ./server/scripts/eval-network.mjs --import tsx ./server/scripts/llm-quality.ts --live
       - name: Thresholds and baseline regression

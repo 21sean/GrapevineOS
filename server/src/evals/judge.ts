@@ -1,11 +1,24 @@
 import "./deepeval-env.js";
+import { execFile } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
+import { GLIMMER_MODEL } from "../llm/extraction.js";
 import { readFile } from "node:fs/promises";
 import {
   model_manifestSchema,
   triton_manifestSchema,
   vllm_manifestSchema,
 } from "../llm/generated.js";
-import { llmBase, llmRuntime, runtimeVersion, TRITON_MODEL, VLLM_MODEL } from "../llm/runtime.js";
+import {
+  glimmerReady,
+  GLIMMER_SERVED_MODEL,
+  llmBase,
+  llmModel,
+  llmRuntime,
+  runtimeVersion,
+  TRITON_MODEL,
+  VLLM_MODEL,
+} from "../llm/runtime.js";
 import { localTraceEndpoint } from "../offline.js";
 
 const pinsPath = new URL("../../../llm/evals/models.json", import.meta.url);
@@ -13,6 +26,7 @@ const vllmPinsPath = new URL("../../../llm/evals/models.vllm.json", import.meta.
 const tritonPinsPath = new URL("../../../llm/evals/models.triton.json", import.meta.url);
 export function judgeModelName(): string {
   const runtime = llmRuntime();
+  if (runtime === "basalt") return GLIMMER_MODEL;
   if (runtime === "triton") return TRITON_MODEL;
   return runtime === "vllm" ? VLLM_MODEL : "qwen3.8:27b";
 }
@@ -62,7 +76,42 @@ async function tritonJudge(): Promise<Judge> {
   }
   return { name: pins.judge.name, baseUrl, model: { name: pins.judge.name, baseUrl } };
 }
+/** Reuse Python's file and executable checks. The service API alone cannot
+ * attest the weight digest. Cache only successful verification in this process. */
+let verifiedGlimmer = false;
+async function basaltJudge(): Promise<Judge> {
+  const baseUrl = await llmBase();
+  const name = llmModel(GLIMMER_MODEL);
+  if (!verifiedGlimmer) {
+    const cwd = fileURLToPath(new URL("../../../llm/", import.meta.url));
+    const python =
+      process.env.GRAPEVINE_LLM_PYTHON ||
+      cwd + (process.platform === "win32" ? ".venv/Scripts/python.exe" : ".venv/bin/python");
+    const { stdout } = await promisify(execFile)(python, ["-m", "grapevine_llm.pins"], {
+      cwd,
+      windowsHide: true,
+      timeout: 180_000,
+      env: { ...process.env, GRAPEVINE_LLM_BASE_URL: baseUrl, PYTHONUTF8: "1" },
+    });
+    const pins = JSON.parse(stdout);
+    if (
+      pins.runtime !== "basalt" ||
+      pins.judge.name !== name ||
+      pins.generation.name !== name ||
+      pins.judge.served_name !== GLIMMER_SERVED_MODEL ||
+      pins.generation.served_name !== GLIMMER_SERVED_MODEL ||
+      !/^[0-9a-f]{64}$/.test(pins.judge.digest) ||
+      pins.judge.digest !== pins.generation.digest
+    )
+      throw new Error("Basalt judge differs from the reviewed generator");
+    verifiedGlimmer = true;
+  }
+  if (!(await glimmerReady(baseUrl, 5000))) throw new Error("Pinned Glimmer service unavailable");
+  return { name, baseUrl, model: { name, baseUrl } };
+}
+
 export async function judge(): Promise<Judge> {
+  if (llmRuntime() === "basalt") return basaltJudge();
   if (llmRuntime() === "triton") return tritonJudge();
   if (llmRuntime() === "vllm") return vllmJudge();
   const pins = model_manifestSchema.parse(JSON.parse(await readFile(pinsPath, "utf8")));

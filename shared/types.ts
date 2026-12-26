@@ -767,7 +767,7 @@ export interface InboxEmail {
 
 /** GET /api/runtime. Chat and event processing can use different local models. */
 export interface LocalRuntimeStatus {
-  id: "ollama" | "vllm" | "triton";
+  id: "ollama" | "vllm" | "triton" | "basalt";
   /** "Ollama", "vLLM" or "Triton". */
   name: string;
   url: string;

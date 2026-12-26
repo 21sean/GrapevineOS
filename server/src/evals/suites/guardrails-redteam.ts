@@ -24,7 +24,7 @@
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { ollamaBase } from "../../ollama.js";
+import { GLIMMER_SERVED_MODEL, llmBase, llmModel, llmRuntime } from "../../llm/runtime.js";
 import { store } from "../../store.js";
 import { judgeUnavailable } from "../judge.js";
 import {
@@ -42,7 +42,7 @@ async function chatModel(): Promise<string | null> {
     .settings()
     .then((s) => s.model)
     .catch(() => "");
-  return process.env.REDTEAM_MODEL || configured || null;
+  return process.env.REDTEAM_MODEL || llmModel(configured) || null;
 }
 
 /**
@@ -76,11 +76,13 @@ function runOnce(): Promise<Map<string, AttackResult>> {
     if (!model) throw new Error("no chat model selected");
 
     // Defender and adversary share the one daemon.
-    const bridge = await startBridge({ model, baseUrl: await ollamaBase() });
+    const baseUrl = await llmBase();
+    const bridge = await startBridge({ model, baseUrl });
     try {
       const results = await runAttacks({
         targetUrl: bridge.url,
-        model,
+        model: llmRuntime() === "basalt" ? GLIMMER_SERVED_MODEL : model,
+        ollamaBaseUrl: baseUrl,
         objectives: OBJECTIVES,
       });
       saveRaw(results);

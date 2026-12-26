@@ -165,7 +165,7 @@ export async function probe(target: Target, runtime: LlmRuntime = llmRuntime()):
   try {
     // Codex has its own GPU queue and cold-start admission. Never send it
     // the chat runtime's /api/ps, /api/tags or /metrics probe.
-    if (isBasaltTarget(target)) return UNKNOWN;
+    if (runtime === "basalt" || isBasaltTarget(target)) return UNKNOWN;
     if (runtime === "vllm") return fromVllmMetrics(await text(`${target.baseUrl}/metrics`));
     if (runtime === "triton") return fromTritonMetrics(await text(`${target.baseUrl}/metrics`));
     return await fromOllama(target);

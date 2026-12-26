@@ -2,10 +2,10 @@
 
 Pydantic v2 is the contract source for model inputs, outputs, tool arguments,
 wire envelopes, and eval artifacts. The Node application calls one bounded Python
-worker pool through `server/src/llm/gateway.ts`. Ollama, or vLLM or NVIDIA Triton when
-selected, generates with the exported JSON Schema; Instructor and Pydantic validate the
-complete response before it reaches application code. Generated Zod schemas check the
-Node boundary again.
+worker pool through `server/src/llm/gateway.ts`. Glimmer receives the JSON Schema
+in its instructions and returns a complete JSON document through Basalt Responses.
+Instructor and Pydantic validate the result, then generated Zod schemas check
+the Node boundary. Optional legacy runtimes also support constrained decoding.
 
 Defaults are three total attempts, one 120-second deadline, temperature 0, seed
 42, and 16,384 context tokens. Temperature and the thinking switch come from the
@@ -20,8 +20,8 @@ cover that separately.
 
 ## Install and run
 
-Use the repository's Node version, Python 3.12, uv 0.6.9, and the local Ollama
-runtime/model in [evals/models.json](evals/models.json). Commands run at repo root:
+Use the repository's Node version, Python 3.12 and uv 0.6.9.
+Run these offline checks from the repository root.
 
 ```sh
 npm ci
@@ -31,15 +31,24 @@ uv run --directory llm --no-sync pytest -q
 node --import ./server/scripts/eval-network.mjs --import tsx ./server/scripts/llm-quality.ts
 ```
 
-For live generation and local judges, set `GRAPEVINE_LLM_BASE_URL` to the local
-Ollama endpoint (PowerShell: `$env:GRAPEVINE_LLM_BASE_URL='http://127.0.0.1:11435'`)
-and append `--live` to the last command. CI verifies both the runtime version and
-model digests before inference. No model is downloaded automatically. `OLLAMA_NO_CLOUD=1`
-should be set when starting Ollama. The separate Windows runtime uses port 11435;
-the ordinary installation can continue on 11434.
+For live quality checks, run the dedicated Basalt service on loopback port
+18098 with the [pinned Glimmer build and model](evals/models.basalt.json).
+The runner environment must supply `GRAPEVINE_BASALT_ENGINE` and
+`GRAPEVINE_BASALT_PACK` as absolute paths to the executable and weights.
+The verifier compares their hashes, the executable version and the live
+model name, KV format and context before evaluating. Keep the service and
+paths paired on the same machine. It never pulls a model automatically.
 
-The application reads the Ollama URL and model from its settings, with `OLLAMA_URL`
-as the URL fallback. Configure both chat and extraction to use Ollama. Hosted
+```powershell
+$env:GRAPEVINE_LLM_RUNTIME = "basalt"
+$env:GRAPEVINE_LLM_BASE_URL = "http://127.0.0.1:18098"
+node --import ./server/scripts/eval-network.mjs --import tsx ./server/scripts/llm-quality.ts --live
+uv run --directory llm --no-sync python -m grapevine_llm.checks quality --report artifacts/live.json --base-ref origin/main
+```
+
+The dedicated service runs generation, verification, the Ragas checks,
+the DeepEval judge and full agent turns. The [application setup](../docs/setup.md#event-extraction)
+also supports the shared local Codex router for extraction. Hosted
 subscription CLI generation fails closed. `GRAPEVINE_LLM_PYTHON` can override the
 worker interpreter; otherwise it uses `llm/.venv`. Pydantic Settings also accepts
 `GRAPEVINE_LLM_MAX_ATTEMPTS` (1–5), `GRAPEVINE_LLM_TIMEOUT_SECONDS` (up to 300), and
@@ -542,7 +551,11 @@ are enforced and not only written down.
 | `facts`      | What a source states about the family, each with the source and the date it was read                                       | Nothing. They are the record the departures are written against.                |
 | `departures` | Where this deployment does something other than what the publisher says, why, and the committed result that measured it    | The gate, which fails if a named result file is missing.                        |
 
-Two are committed:
+The committed profiles cover three families.
+
+- [Muse Glimmer 1.5](evals/profiles/glimmer1.5.json) governs the dedicated
+  Basalt quality run. It retains the prior thresholds and compares the
+  results against the existing baseline.
 
 - [qwen3.8](evals/profiles/qwen3.8.json) is reviewed. It governs `qwen3.8:27b` on Ollama
   and `qwen3.8-27b-int4` on vLLM and Triton. Its request settings are the ones the gate
@@ -697,7 +710,7 @@ scores, timings, source/lock/model fingerprints, runtime, seed, and revision.
 
 ## Offline operation, tracing, and CI
 
-Preload npm/uv caches, the Python runtime, and Ollama models on the same OS and
+Preload npm/uv caches, the Python runtime and the pinned Basalt and Glimmer files on the same OS and
 architecture before transfer into an air-gapped environment. Then install with:
 
 ```sh
@@ -716,7 +729,7 @@ application data/map integrations retain their own network requirements.
 The `LLM quality` workflow runs on every PR and main push. Its `contracts` job
 checks schemas, fuzz tests, replay, and the real Node/Python boundary. Its
 `model-quality` job uses a pre-provisioned Windows runner labeled `grapevine-llm`,
-offline caches, and Ollama on 11435. Keep that runner and runtime online; missing
+offline caches and the dedicated Glimmer service on 18098. Keep that runner and runtime online. Missing
 models or unavailable runners never become a passing quality check. Main requires
 `check`, `contracts`, and `model-quality`. External fork runs require approval;
 review their code before allowing execution on a dedicated runner.

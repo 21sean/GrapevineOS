@@ -103,7 +103,12 @@ function envInt(name: string, fallback: number, min: number, max: number): numbe
  * cannot reorder it. vLLM batches, alone or behind Triton; llm/README.md has the
  * measurements to tune this number against.
  */
-const DEFAULT_CONCURRENCY: Record<LlmRuntime, number> = { ollama: 1, vllm: 4, triton: 4 };
+const DEFAULT_CONCURRENCY: Record<LlmRuntime, number> = {
+  ollama: 1,
+  vllm: 4,
+  triton: 4,
+  basalt: 1,
+};
 
 export function gateLimits(): Limits {
   let runtime: LlmRuntime = "ollama";

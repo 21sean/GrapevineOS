@@ -171,7 +171,7 @@ export function ProvidersTab() {
               <span className="truncate font-mono text-xs text-muted-foreground">
                 {runtime === undefined
                   ? "checking…"
-                  : `${runtime?.version ? `v${runtime.version}` : "unreachable"} · ${runtime?.model || "no model picked"}`}
+                  : `${runtime?.version === "unknown" ? "connected" : runtime?.version ? `v${runtime.version}` : "unreachable"} · ${runtime?.model || "no model picked"}`}
               </span>
             </div>
           </div>
@@ -191,9 +191,11 @@ export function ProvidersTab() {
         <p className="text-xs text-muted-foreground">
           Chat can pin places, estimate travel times, suggest calendar events
           and search the web.{" "}
-          {runtime && runtime.id !== "ollama"
-            ? "It serves one pinned model, set with GRAPEVINE_LLM_MODEL."
-            : "Pick the model in the Models tab."}
+          {runtime?.id === "basalt"
+            ? "This server runs Muse Glimmer 1.5 locally."
+            : runtime && runtime.id !== "ollama"
+              ? "It serves one pinned model, set with GRAPEVINE_LLM_MODEL."
+              : "Pick the model in the Models tab."}
         </p>
       </div>
 
