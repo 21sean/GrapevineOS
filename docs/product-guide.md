@@ -7,7 +7,7 @@ For deployment and configuration, see [setup](setup.md).
 ## What it does
 
 - **Newsletters to map.** Newsletters arrive by email, a Cloudflare Email
-  Worker stores them in Postgres, and a local Ollama model extracts typed
+  Worker stores them in Postgres, and Glimmer on local Basalt extracts typed
   events, rates their local buzz from 1 to 5, and flags paid placements
   before they are geocoded.
 - **Verified web discovery.** The server can also find events on the web,
@@ -101,9 +101,8 @@ are capped at five per account and managed under Account → Watches.
 
 Press **⌘K** (or the "Ask Grapevine" button in the top bar) and ask things
 like _"what's good tonight?"_, _"plan my Saturday"_, _"can I make the
-farmers market by 9?"_ or _"I hate EDM"_. By default it runs on the same
-Ollama model as ingestion; pick a model that supports tool calls, such as
-`qwen3`, in Admin → Models.
+farmers market by 9?"_ or _"I hate EDM"_. Web chat defaults to Ollama.
+Pick a model that supports tool calls, such as `qwen3`, in Admin → Models.
 
 - **Grounded in the event list.** Answers draw on a digest of current
   events, and event listings only come from that digest.
@@ -118,8 +117,8 @@ Ollama model as ingestion; pick a model that supports tool calls, such as
   answering, which tools it has, whether the guardrails are on, and the MCP
   endpoint (`GET /api/agent/capabilities` returns the same thing).
 
-Chat and newsletter extraction generate only on the local runtime, and
-**Admin → Providers** shows that runtime with the MCP connection help. Hosted
+**Admin → Providers** shows the chat runtime, [local event extraction](setup.md#event-extraction)
+and MCP connection help. Hosted
 CLI generation is gone and no CLI can be selected. A setting saved before
 v0.7.0 can still name one (Claude Code, Codex, Gemini CLI or Copilot CLI): it
 loads, chat answers with an error before generation, extraction is refused the
@@ -343,8 +342,8 @@ run unless told otherwise.
 - **Admin → Models**: Ollama health, the active model, and a catalog of
   open-weights models grouped by lab (models.dev metadata and logos) with
   download progress.
-- **Admin → Providers**: the local runtime chat and extraction run on, its
-  health and model, a way back from a CLI saved before v0.7.0, and MCP snippets
+- **Admin → Providers** shows chat and extraction status, a way back from
+  a CLI saved before v0.7.0, and MCP snippets
   for Claude.
 - **Admin → Ingest**: paste a newsletter, preview the extracted events, and
   approve which ones to keep.

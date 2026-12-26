@@ -48,7 +48,6 @@ Waterfront Park's summer series. Lawn opens at noon.`
 export function IngestTab() {
   const sources = useGrapevine((s) => s.sources)
   const refreshEvents = useGrapevine((s) => s.refreshEvents)
-  const settings = useGrapevine((s) => s.settings)
 
   const [source, setSource] = useState("sdtoday")
   const [text, setText] = useState("")
@@ -124,9 +123,8 @@ export function IngestTab() {
             className="min-h-40 font-mono text-xs"
           />
           <FieldDescription>
-            {settings?.model
-              ? `Extracted locally by ${settings.model}. Nothing leaves your machine.`
-              : "Pick a model in the Models tab first."}
+            Review the extracted events before saving. Check Providers for the
+            local extraction model.
           </FieldDescription>
         </Field>
 

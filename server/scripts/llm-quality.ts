@@ -8,7 +8,7 @@ import { GatedMetric } from "../src/evals/gated-metric.js";
 import { judge } from "../src/evals/judge.js";
 import { reviewedGates } from "../src/evals/profile.js";
 import { stopGate } from "../src/llm/gateway.js";
-import { llmRuntime } from "../src/llm/runtime.js";
+import { llmBase, llmModel, llmRuntime } from "../src/llm/runtime.js";
 
 /**
  * Whole turns through the real graph, gate and model. The web and the writes are fixtures,
@@ -53,6 +53,13 @@ async function liveTurns(j: { name: string; baseUrl: string }) {
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
 const mode = process.argv.includes("--live") ? "live" : "replay";
+if (mode === "live") process.env.GRAPEVINE_LLM_RUNTIME ??= "basalt";
+if (mode === "live" && llmRuntime() === "basalt") {
+  // Set both before spawning Python so the golden suite, judge and tool turns
+  // all use the same dedicated instance, even without explicit overrides.
+  process.env.GRAPEVINE_LLM_BASE_URL = await llmBase();
+  process.env.GRAPEVINE_LLM_MODEL = llmModel("");
+}
 const output = `${root}/llm/artifacts/${mode}.json`;
 const python =
   process.env.GRAPEVINE_LLM_PYTHON ||
@@ -72,7 +79,8 @@ let turns = { ok: true, why: "" };
 try {
   if (mode === "live") {
     const j = await judge();
-    // The pass mark was measured with this model family as the judge: see its profile.
+    if (llmRuntime() === "basalt" && report.model !== j.name)
+      throw new Error("Live Glimmer generator and judge do not match");
     const passMark = (await reviewedGates(llmRuntime(), j.name)).judge_score_min;
     for (const result of report.results) {
       const c = cases.find((c) => c.id === result.id);

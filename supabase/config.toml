@@ -161,7 +161,7 @@ site_url = "http://localhost:5174"
 # external_url = ""
 # A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
 # /oauth/consent is where sign-in returns mid-consent (MCP OAuth flow).
-additional_redirect_urls = ["http://localhost:5174/oauth/consent"]
+additional_redirect_urls = ["http://localhost:5174/oauth/consent", "grapevine://auth/callback"]
 # How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
 jwt_expiry = 3600
 # JWT issuer URL. If not set, defaults to auth.external_url.
@@ -417,3 +417,7 @@ enabled = true
 # declarative_schema_path = "./database"
 # JSON string passed through to pg-delta SQL formatting.
 # format_options = "{\"keywordCase\":\"upper\",\"indent\":2,\"maxWidth\":80,\"commaStyle\":\"trailing\"}"
+
+# Public sign-in configuration. The handler checks Auth and membership on every private route.
+[functions.mobile]
+verify_jwt = false

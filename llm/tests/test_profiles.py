@@ -16,7 +16,7 @@ from test_vllm import Fake, payload
 
 QWEN = json.loads((profiles.DIR / "qwen3.8.json").read_text(encoding="utf-8"))
 CLAUDE = json.loads((profiles.DIR / "claude-fable-5.2.json").read_text(encoding="utf-8"))
-RUNTIMES = ("ollama", "vllm", "triton")
+RUNTIMES = ("ollama", "vllm", "triton", "basalt")
 
 
 def changed(**parts) -> dict:
@@ -43,7 +43,9 @@ def use(tmp_path, monkeypatch):
 def test_committed_profiles_are_valid_and_named_for_their_family():
     found = profiles.profiles()
     assert {p.family for p in found} == {path.stem for path in profiles.DIR.glob("*.json")}
-    assert {p.family: p.status for p in found} == {"qwen3.8": "reviewed", "claude-fable-5.2": "imported"}
+    assert {p.family: p.status for p in found} == {
+        "qwen3.8": "reviewed", "claude-fable-5.2": "imported", "glimmer1.5": "reviewed",
+    }
 
 
 @pytest.mark.parametrize("runtime", RUNTIMES)
@@ -51,7 +53,9 @@ def test_every_pinned_model_has_a_reviewed_profile(runtime):
     pins, profile = active_manifest(runtime), reviewed(runtime)
     assert profile is profile_for(runtime, pins.generation.name) is profile_for(runtime, pins.judge.name)
     assert profile.request.temperature == pins.temperature
-    assert (profile.request.thinking, profile.gates.judge_score_min) == (False, 0.75)
+    assert (profile.request.thinking, profile.gates.judge_score_min) == (runtime == "basalt", 0.75)
+    assert (profile.gates.faithfulness_floor, profile.gates.faithfulness_drop,
+            profile.gates.first_pass_rate_min) == (0.75, 0.15, 0.95)
     for departure in profile.departures:
         assert departure.evidence is None or (profiles.ROOT / departure.evidence).is_file()
 

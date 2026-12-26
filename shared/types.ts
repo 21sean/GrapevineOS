@@ -100,7 +100,7 @@ export interface Settings {
   ollamaUrl: string;
   /** Who answers chat. Anything but "ollama" is a saved CLI, and chat refuses it. */
   chatProvider: LlmProviderId;
-  /** Who runs extraction and buzz ratings. Anything but "ollama" is refused the same way. */
+  /** Legacy local-provider marker. GRAPEVINE_EXTRACT_RUNTIME selects the actual event model. */
   extractProvider: LlmProviderId;
   /** What the injection rails do with a message at or over the threshold. */
   guardMode: GuardrailMode;
@@ -765,9 +765,9 @@ export interface InboxEmail {
   error?: string;
 }
 
-/** GET /api/runtime: the local runtime chat and extraction generate on. */
+/** GET /api/runtime. Chat and event processing can use different local models. */
 export interface LocalRuntimeStatus {
-  id: "ollama" | "vllm" | "triton";
+  id: "ollama" | "vllm" | "triton" | "basalt";
   /** "Ollama", "vLLM" or "Triton". */
   name: string;
   url: string;
@@ -775,6 +775,13 @@ export interface LocalRuntimeStatus {
   version: string | null;
   /** The model it will generate with; empty when none is picked yet. */
   model: string;
+  /** Present when event generation has a dedicated local route. */
+  extraction?: {
+    id: "basalt";
+    model: string;
+    routerAvailable: boolean;
+    lastStatus: number | null;
+  };
 }
 
 export interface McpInfo {

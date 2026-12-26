@@ -114,6 +114,18 @@ class ModelProfile(Contract):
         return self
 
 
+class BasaltServed(Contract):
+    runtime: Literal["basalt"]
+    model: Literal["glimmer1.5:30b"]
+
+
+class BasaltProfile(ModelProfile):
+    """An additional local profile without changing the published v1.4.0 schema."""
+
+    family: Literal["glimmer1.5"]
+    served: Annotated[list[BasaltServed], Field(min_length=1, max_length=1)]
+
+
 # What the gate sent before profiles existed. A model without a reviewed profile still
 # gets exactly this, so picking one in Admin behaves as it always has.
 UNPROFILED = RequestSettings(temperature=0, thinking=False,
@@ -130,7 +142,8 @@ def profiles() -> tuple[ModelProfile, ...]:
     found: list[ModelProfile] = []
     claimed: dict[tuple[str, str], str] = {}
     for path in sorted(DIR.glob("*.json")):
-        profile = ModelProfile.model_validate_json(path.read_text(encoding="utf-8"))
+        model = BasaltProfile if path.stem == "glimmer1.5" else ModelProfile
+        profile = model.model_validate_json(path.read_text(encoding="utf-8"))
         if path != path_of(profile):
             raise ValueError(f"profile file must be named for its family: {path.name}")
         for served in profile.served:

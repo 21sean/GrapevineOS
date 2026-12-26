@@ -101,3 +101,36 @@ it("reports a stopped runtime as null, not as a thrown error", async () => {
   expect(await runtimeVersion("http://127.0.0.1:8000")).toBeNull();
   expect(await runtimeSupportsTools(VLLM_MODEL)).toBe(false);
 });
+
+it("pins the dedicated Basalt endpoint and rejects incompatible overrides", async () => {
+  process.env.GRAPEVINE_LLM_RUNTIME = "basalt";
+  const { llmBase, runtimeSupportsTools, runtimeVersion } = await import("../src/llm/runtime.js");
+  const { judgeModelName } = await import("../src/evals/judge.js");
+  const base = await llmBase();
+  expect(base).toBe("http://127.0.0.1:18098");
+  expect(llmModel("unrelated")).toBe("glimmer1.5:30b");
+  expect(judgeModelName()).toBe("glimmer1.5:30b");
+  expect(runtimeLabel()).toBe("Basalt");
+  let model = "muse-glimmer-1.5-30b";
+  vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+    expect(init.redirect).toBe("error");
+    if (url === base + "/v1/status")
+      return Response.json({
+        service: "basalt",
+        model,
+        startup: { state: "ready" },
+        dialects: ["/v1/responses"],
+      });
+    expect(url).toBe(base + "/v1/models");
+    return Response.json({ data: [{ id: model, owned_by: "basalt", basalt: { kv: "int8" } }] });
+  });
+  expect(await runtimeVersion(base)).toBe("unknown");
+  expect(await runtimeSupportsTools(judgeModelName())).toBe(true);
+  model = "unreviewed";
+  expect(await runtimeVersion(base)).toBeNull();
+  expect(await runtimeSupportsTools(judgeModelName())).toBe(false);
+  process.env.GRAPEVINE_LLM_BASE_URL = "https://example.invalid";
+  await expect(llmBase()).rejects.toThrow(/dedicated/);
+  process.env.GRAPEVINE_LLM_MODEL = "unreviewed";
+  expect(() => llmModel("")).toThrow(/pinned/);
+});

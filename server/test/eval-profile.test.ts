@@ -4,6 +4,7 @@ import { reviewedGates } from "../src/evals/profile.js";
 import type { LlmRuntime } from "../src/llm/runtime.js";
 
 const MANIFESTS: Record<LlmRuntime, string> = {
+  basalt: "models.basalt.json",
   ollama: "models.json",
   vllm: "models.vllm.json",
   triton: "models.triton.json",
@@ -14,7 +15,7 @@ async function judgeName(runtime: LlmRuntime): Promise<string> {
   return (JSON.parse(await readFile(file, "utf8")) as { judge: { name: string } }).judge.name;
 }
 
-it.each(["ollama", "vllm", "triton"] as const)(
+it.each(["ollama", "vllm", "triton", "basalt"] as const)(
   "reads the judge thresholds for the model %s pins",
   async (runtime) => {
     const gates = await reviewedGates(runtime, await judgeName(runtime));

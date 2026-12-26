@@ -12,6 +12,7 @@ import instructor
 from openai.types.chat import ChatCompletion
 from pydantic import Field, RootModel, ValidationError
 
+from . import basalt
 from .contracts import OUTPUTS, VERSION, Context, Contract, RuleError, request_schema, validate_output
 from .profiles import RequestSettings, request_for
 from .settings import Settings, local_endpoint
@@ -292,7 +293,18 @@ def triton_transport(base: str, max_bytes: int,
     return call
 
 
-TRANSPORTS = {"ollama": ollama_transport, "vllm": vllm_transport, "triton": triton_transport}
+def basalt_transport(base: str, max_bytes: int,
+                     log: Callable[[], GenerationLog] = GenerationLog) -> Transport:
+    basalt.validate_target(base, basalt.GLIMMER)
+
+    def call(payload: dict, remaining: float) -> str:
+        return basalt.complete(_shared_client(), payload, remaining, max_bytes, log(), base)
+
+    return call
+
+
+TRANSPORTS = {"ollama": ollama_transport, "vllm": vllm_transport, "triton": triton_transport,
+              "basalt": basalt_transport}
 
 
 # The contract requires text on these turns, and the model otherwise leaves it empty when it
@@ -371,6 +383,10 @@ def _generate(request: Request, settings: Settings, *, transport: Transport | No
     try:
         effective = Settings(**{**settings.model_dump(),
             "model": request.model or settings.model, "base_url": request.base_url or settings.base_url})
+        # The default application sends only its ingestion tasks to Glimmer.
+        # A pinned Basalt run uses the same transport for the entire suite.
+        if effective.runtime != "basalt" and basalt.selected(request.task, effective.base_url, effective.model):
+            effective = Settings(**{**effective.model_dump(), "runtime": "basalt"})
         send = transport or TRANSPORTS[effective.runtime](effective.base_url, effective.max_bytes,
                                                           lambda: generation)
         # A profile that does not load is a fault in the configuration, not in the model.

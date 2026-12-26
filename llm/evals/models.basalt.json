@@ -1,0 +1,19 @@
+{
+  "runtime": "basalt",
+  "runtime_version": "0.9.0",
+  "engine_sha256": "79206b09f456c2db9b8797629e7daadeedfcab2d39b65c4edb0ec36aef3d445a",
+  "generation": {
+    "name": "glimmer1.5:30b",
+    "served_name": "muse-glimmer-1.5-30b",
+    "digest": "04783915f3b977aa9056d2e8e1669a7df6808f6b128c30a09db280ffc9ed60a0",
+    "quantization": "NVFP4 Basalt, INT8 KV"
+  },
+  "judge": {
+    "name": "glimmer1.5:30b",
+    "served_name": "muse-glimmer-1.5-30b",
+    "digest": "04783915f3b977aa9056d2e8e1669a7df6808f6b128c30a09db280ffc9ed60a0",
+    "quantization": "NVFP4 Basalt, INT8 KV"
+  },
+  "temperature": 0,
+  "seed": 42
+}

@@ -1,0 +1,29 @@
+{
+  "family": "glimmer1.5",
+  "name": "Muse Glimmer 1.5 30B",
+  "publisher": "Meta",
+  "status": "reviewed",
+  "served": [{ "runtime": "basalt", "model": "glimmer1.5:30b" }],
+  "request": {
+    "temperature": 0,
+    "thinking": true,
+    "thinking_template_kwarg": null,
+    "single_system_message": true
+  },
+  "gates": {
+    "judge_score_min": 0.75,
+    "faithfulness_floor": 0.75,
+    "faithfulness_drop": 0.15,
+    "first_pass_rate_min": 0.95,
+    "calibration": "Retain all existing release thresholds and case-by-case comparisons against the committed baseline during the switch to Glimmer. No fresh calibration or baseline reset."
+  },
+  "sources": [
+    {
+      "id": "checkpoint",
+      "name": "Muse Glimmer 1.5 30B NVFP4 model card",
+      "url": "https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-NVFP4",
+      "retrieved": "2026-12-26"
+    }
+  ],
+  "facts": [{ "name": "checkpoint_quantization", "value": "NVFP4", "source": "checkpoint" }]
+}
