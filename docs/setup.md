@@ -68,7 +68,8 @@ Full feature configuration:
   The structured-output profile requires a local runtime; hosted subscription CLI
   generation is disabled. See [LLM setup and quality gates](../llm/README.md).
 - **vLLM, optional**: set `GRAPEVINE_LLM_RUNTIME=vllm` in `server/.env` to serve chat
-  and extraction from vLLM 0.33.0 instead of Ollama. It needs Linux or WSL2 and about
+  from vLLM 0.33.0. Set `GRAPEVINE_EXTRACT_RUNTIME=inherit` to share it
+  with event extraction. It needs Linux or WSL2 and about
   25 GB of free VRAM, and it holds that memory while it runs. See
   [the vLLM runtime guide](../llm/README.md#vllm-runtime).
 - **NVIDIA Triton, optional**: `docker compose --profile triton up -d` serves the
@@ -96,6 +97,29 @@ Full feature configuration:
 `npm run doctor` checks configuration, database access, and whether the two ports
 are free, and prints the fix for anything missing. A fresh hosted database has no events: paste a newsletter into
 Admin → Ingest or run a search in Admin → Discover to fill the map.
+
+## Event extraction
+
+The default `GRAPEVINE_EXTRACT_RUNTIME=basalt` uses Muse Glimmer 1.5
+through the local Basalt Codex router. The server sends only
+`glimmer1.5:30b` to `http://127.0.0.1:11436/api/codex/v1/responses`. The
+router must map that alias to the local `muse-glimmer-1.5-30b` model.
+Use a router with this mapping on the same machine as the API.
+No ChatGPT account, API key or Codex tools are passed to the model.
+
+In **Admin → Providers**, check the router and the last Glimmer HTTP
+status. A reachable router can still fail to load the model. Use
+**Admin → Ingest** to preview a sample newsletter without committing it.
+The Python gate validates structured responses before Node accepts
+them. Failed extractions keep the email pending within the retry budget.
+
+To use the configured chat runtime for event extraction, web verification,
+enrichment and ratings instead, set `GRAPEVINE_EXTRACT_RUNTIME=inherit`
+in `server/.env` and restart the API. Failed requests never switch runtimes
+automatically. The existing chat and evaluation settings stay independent.
+
+For private iPhone access to processed events, see the
+[Supabase mobile feed](supabase-events.md).
 
 ## The email worker
 
@@ -251,7 +275,7 @@ Web discovery (Admin → Discover; `discover_events` over MCP;
 `/api/ext/v1/discovery/*` over REST; watches from the chat) needs no keys:
 search uses SearXNG when `SEARXNG_URL` is set (see **The optional stack**)
 and falls back to keyless DuckDuckGo scraping, and both extraction and
-verification run on the local runtime (Ollama by default). Tuning lives in
+verification use the event extraction runtime. Tuning lives in
 `server/.env`:
 
 - `DISCOVERY_MIN_CONFIDENCE` (default `0.7`): verifier confidence a
