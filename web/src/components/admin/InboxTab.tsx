@@ -86,9 +86,9 @@ export function InboxTab() {
     <div className="flex flex-col gap-4">
       <div className="flex items-start justify-between gap-3">
         <p className="text-sm leading-relaxed text-muted-foreground">
-          Everything the email worker has banked in Supabase (30-day window).
-          The poller picks new mail up automatically; re-run one to extract
-          again with the current model.
+          Cloudflare delivers newsletters to Supabase. Grapevine processes them
+          on arrival and catches up when the server starts. You can retry a
+          message with the current extraction model.
         </p>
         <Button
           variant="outline"

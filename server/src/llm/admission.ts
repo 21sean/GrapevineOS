@@ -20,6 +20,7 @@
  * admits. Interactive work is not gated here at all (see scheduler.ts).
  */
 import { execFile } from "node:child_process";
+import { isBasaltTarget } from "./extraction.js";
 import { llmRuntime, type LlmRuntime } from "./runtime.js";
 
 export interface Load {
@@ -162,6 +163,9 @@ function fromTritonMetrics(body: string | null): Load {
 /** What the active runtime reports right now. Never throws. */
 export async function probe(target: Target, runtime: LlmRuntime = llmRuntime()): Promise<Load> {
   try {
+    // Codex has its own GPU queue and cold-start admission. Never send it
+    // the chat runtime's /api/ps, /api/tags or /metrics probe.
+    if (isBasaltTarget(target)) return UNKNOWN;
     if (runtime === "vllm") return fromVllmMetrics(await text(`${target.baseUrl}/metrics`));
     if (runtime === "triton") return fromTritonMetrics(await text(`${target.baseUrl}/metrics`));
     return await fromOllama(target);

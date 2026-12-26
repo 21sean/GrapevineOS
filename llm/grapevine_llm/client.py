@@ -12,6 +12,7 @@ import instructor
 from openai.types.chat import ChatCompletion
 from pydantic import Field, RootModel, ValidationError
 
+from . import basalt
 from .contracts import OUTPUTS, VERSION, Context, Contract, RuleError, request_schema, validate_output
 from .profiles import RequestSettings, request_for
 from .settings import Settings, local_endpoint
@@ -371,8 +372,13 @@ def _generate(request: Request, settings: Settings, *, transport: Transport | No
     try:
         effective = Settings(**{**settings.model_dump(),
             "model": request.model or settings.model, "base_url": request.base_url or settings.base_url})
-        send = transport or TRANSPORTS[effective.runtime](effective.base_url, effective.max_bytes,
-                                                          lambda: generation)
+        use_basalt = basalt.selected(request.task, effective.base_url, effective.model)
+        if use_basalt and not transport:
+            def send(payload: dict, remaining: float) -> str:
+                return basalt.complete(_shared_client(), payload, remaining, effective.max_bytes, generation)
+        else:
+            send = transport or TRANSPORTS[effective.runtime](effective.base_url, effective.max_bytes,
+                                                              lambda: generation)
         # A profile that does not load is a fault in the configuration, not in the model.
         request_for(effective.runtime, effective.model)
     except ValueError:

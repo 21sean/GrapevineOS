@@ -156,7 +156,39 @@ describe("on the local runtime", () => {
     expect(caps.toolbox.length).toBeGreaterThan(0);
   });
 
-  it("reports the runtime that serves it", async () => {
+  it("reports chat separately when the Glimmer router cannot be identified", async () => {
+    vi.stubEnv("GRAPEVINE_EXTRACT_RUNTIME", "basalt");
+    expect(await getJson("/api/runtime")).toMatchObject({
+      name: "Ollama",
+      extraction: {
+        id: "basalt",
+        model: "glimmer1.5:30b",
+        routerAvailable: false,
+        lastStatus: null,
+      },
+    });
+  });
+
+  it("distinguishes a connected router from successful inference", async () => {
+    vi.stubEnv("GRAPEVINE_EXTRACT_RUNTIME", "basalt");
+    const previous = globalThis.fetch;
+    vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) =>
+      String(input) === "http://127.0.0.1:11436/health"
+        ? Promise.resolve(Response.json({ service: "basalt-codex-search", lastGlimmerStatus: 503 }))
+        : previous(input, init),
+    );
+    try {
+      expect((await getJson("/api/runtime")).extraction).toMatchObject({
+        routerAvailable: true,
+        lastStatus: 503,
+      });
+    } finally {
+      vi.stubGlobal("fetch", previous);
+    }
+  });
+
+  it("reports a single runtime when extraction inherits the chat configuration", async () => {
+    vi.stubEnv("GRAPEVINE_EXTRACT_RUNTIME", "inherit");
     expect(await getJson("/api/runtime")).toEqual({
       id: "ollama",
       name: "Ollama",

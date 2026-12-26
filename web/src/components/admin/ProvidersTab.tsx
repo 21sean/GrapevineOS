@@ -16,7 +16,7 @@ import {
 import { cn } from "@/lib/utils"
 
 /**
- * Admin → Providers: the local runtime chat and extraction generate on, and
+ * Admin → Providers: the local runtimes for chat and extraction, and
  * wiring Claude up to this app's tools over MCP. Hosted CLI generation is gone,
  * so there is nothing to pick here. The one action is the way back from a CLI
  * saved before v0.7.0, which still loads and which chat and extraction refuse.
@@ -50,6 +50,7 @@ export function ProvidersTab() {
 
   const chatProvider = settings?.chatProvider ?? "ollama"
   const extractProvider = settings?.extractProvider ?? "ollama"
+  const extraction = runtime?.extraction
   const onLocal = chatProvider === "ollama" && extractProvider === "ollama"
 
   async function switchToLocal() {
@@ -76,8 +77,7 @@ export function ProvidersTab() {
         <div className="flex flex-col gap-1">
           <h3 className="font-heading text-base font-semibold">Providers</h3>
           <p className="text-sm text-muted-foreground">
-            Ask Grapevine, newsletter extraction and buzz ratings all run on the
-            local runtime.
+            Check the local models for chat and event processing.
           </p>
         </div>
         <Button
@@ -121,11 +121,36 @@ export function ProvidersTab() {
         </div>
       )}
 
-      {/* The local runtime: the full agent, and the fully local pipeline */}
+      {extraction && extractProvider === "ollama" && (
+        <div className="flex flex-col gap-2 rounded-lg border border-wine/60 px-3 py-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <p className="text-sm">Muse Glimmer 1.5 · Basalt</p>
+              <p className="truncate font-mono text-xs text-muted-foreground">
+                {extraction.model}
+              </p>
+            </div>
+            <Badge variant="outline">Extraction</Badge>
+          </div>
+          <p role="status" className="text-xs text-muted-foreground">
+            {!extraction.routerAvailable
+              ? "Local Codex router unavailable. Start the router and refresh."
+              : extraction.lastStatus === null
+                ? "Router connected. Glimmer has not handled a request yet."
+                : `Router connected. Last Glimmer request returned HTTP ${extraction.lastStatus}.`}
+          </p>
+          <p className="text-xs text-muted-foreground">
+            Glimmer processes newsletters, web discoveries and buzz ratings
+            locally. Failed requests stay on this machine.
+          </p>
+        </div>
+      )}
+
       <div
         className={cn(
           "flex flex-col gap-2 rounded-lg border px-3 py-2.5",
-          (chatProvider === "ollama" || extractProvider === "ollama") &&
+          (chatProvider === "ollama" ||
+            (!extraction && extractProvider === "ollama")) &&
             "border-wine/60"
         )}
       >
@@ -156,7 +181,7 @@ export function ProvidersTab() {
                 Chat
               </Badge>
             )}
-            {extractProvider === "ollama" && (
+            {runtime && !extraction && extractProvider === "ollama" && (
               <Badge variant="outline" className="text-live">
                 Extraction
               </Badge>
@@ -164,8 +189,8 @@ export function ProvidersTab() {
           </div>
         </div>
         <p className="text-xs text-muted-foreground">
-          Chat gets the full toolbox (map pinning, ETAs, calendar proposals, web
-          search), and extraction stays entirely on this machine.{" "}
+          Chat can pin places, estimate travel times, suggest calendar events
+          and search the web.{" "}
           {runtime && runtime.id !== "ollama"
             ? "It serves one pinned model, set with GRAPEVINE_LLM_MODEL."
             : "Pick the model in the Models tab."}
