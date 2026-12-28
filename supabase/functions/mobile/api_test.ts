@@ -117,6 +117,8 @@ Deno.test("pages all sources, uses city DST, filters expired and promoted rows, 
     price: "Free",
     is_free: true,
     source_kind: "newsletter",
+    address: "Private venue",
+    image_url: "https://s1.ticketm.net/images/newsletter.jpg",
     body: "private",
     ticket_url: "https://example.org/show?token=secret",
     source_url: "https://example.org/show",
@@ -129,7 +131,9 @@ Deno.test("pages all sources, uses city DST, filters expired and promoted rows, 
       {
         ...event,
         id: "b",
-        source_kind: "web",
+        source_kind: "search",
+        address: "  100 West B Street  ",
+        image_url: "https://s1.ticketm.net/images/poster.jpg",
         recurrence: null,
         starts_at: "2026-03-09T19:00:00Z",
         ends_at: "2026-03-09T20:00:00Z",
@@ -157,5 +161,11 @@ Deno.test("pages all sources, uses city DST, filters expired and promoted rows, 
     sourceUrl: "https://example.org/show",
   });
   equal(items[1].id, "b");
+  equal(items[1].address, "100 West B Street");
+  equal(items[1].imageUrl, "https://s1.ticketm.net/images/poster.jpg");
+  equal(items[1].source_kind, undefined);
+  for (const field of ["address", "source_kind", "image_url"]) {
+    equal(calls[3].searchParams.get("select")?.split(",").includes(field), true);
+  }
   equal(calls[3].searchParams.get("select")?.includes("*"), false);
 });
