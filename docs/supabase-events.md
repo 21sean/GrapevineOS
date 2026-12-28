@@ -7,7 +7,7 @@ Use `https://<project>.supabase.co/functions/v1/mobile` as the app’s server ad
 1. Apply the existing Grapevine migrations through `20261226181004_mobile_feed_members.sql`. The new table starts empty. Keep the existing restrictions on `events`, `app_settings` and `raw_emails`.
 2. Enable Google in Supabase Auth. Register the project’s Supabase Auth callback in Google and add the exact app callback `grapevine://auth/callback` to the Supabase redirect allowlist. Preserve existing web redirects.
 3. Check that the project has a default publishable key and a default secret key. Hosted functions receive both through [Supabase’s managed environment](https://supabase.com/docs/guides/functions/secrets). Only the publishable key goes to the phone.
-4. Deploy `mobile` from the repository root with `supabase functions deploy mobile --project-ref <project>`. Include the relative import of `shared/recurrence.ts` when bundling. With the management API, upload `supabase/functions/mobile/index.ts`, `supabase/functions/mobile/api.ts` and `shared/recurrence.ts` using those paths, with the first file as entrypoint. Set `verify_jwt = false` only for this function so the public bootstrap can run before login. The function calls Supabase Auth to validate each private request before reading membership.
+4. Deploy `mobile` from the repository root with `supabase functions deploy mobile --project-ref <project>`. Bundle the relative imports `shared/recurrence.ts` and `shared/eventPreview.ts`. With the management API, upload both shared files, `supabase/functions/mobile/index.ts` and `supabase/functions/mobile/api.ts` using those paths, with `index.ts` as entrypoint. Set `verify_jwt = false` only for this function so the public bootstrap can run before login. The function calls Supabase Auth to validate each private request before reading membership.
 5. Sign in once with Google. A new account receives HTTP 403 until an administrator verifies the intended Google identity in Supabase Auth and assigns its Auth UUID to a vacant slot. Retry sign-in after approval.
 
 ## Manage access
@@ -41,6 +41,8 @@ All routes use GET and return JSON with private, no-store caching.
 Send the Supabase Auth access token as a bearer on the last two routes. Check both without a token for HTTP 401, with an unapproved account for 403 and with an approved account for 200. A dependency failure returns 503. Verify that removing a test membership denies its next read.
 
 The event response includes all source kinds, excludes promoted rows and resolves recurrence with the city time zone. It omits raw email, source identities, model output metadata and recurrence rules. Links with credentials, query strings or fragments are omitted. The title, description, venue and price come from the shared catalog, so review extracted content there before granting access.
+
+For web discoveries with a public source link, the response can include a street address and a photo URL from an approved image provider. The phone still supports older feeds without either field.
 
 Run the isolated checks from the repository root. They use simulated Auth and database responses.
 

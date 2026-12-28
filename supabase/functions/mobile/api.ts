@@ -1,4 +1,5 @@
 import { nextOccurrence } from "../../../shared/recurrence.ts";
+import { eventPreview } from "../../../shared/eventPreview.ts";
 
 type Env = (key: string) => string | undefined;
 type Fetch = (input: URL, init: RequestInit) => Promise<Response>;
@@ -39,6 +40,9 @@ interface EventRow {
   id: string;
   title: string;
   venue: string;
+  address: string | null;
+  source_kind: string;
+  image_url: string | null;
   description: string;
   category: string;
   lng: number;
@@ -80,6 +84,7 @@ function item(row: EventRow, now: Date, tz: string) {
     tz,
   );
   if (Date.parse(end) < now.getTime()) return;
+  const sourceUrl = publicLink(row.source_url);
   return {
     id: row.id,
     title: row.title,
@@ -94,7 +99,8 @@ function item(row: EventRow, now: Date, tz: string) {
     free: row.is_free,
     promoted: false,
     ticketUrl: publicLink(row.ticket_url),
-    sourceUrl: publicLink(row.source_url),
+    sourceUrl,
+    ...(row.source_kind === "search" && sourceUrl ? eventPreview(row.address, row.image_url) : {}),
   };
 }
 
@@ -122,7 +128,7 @@ async function catalog(read: ReturnType<typeof database>, now: Date) {
   for (;;) {
     const rows: EventRow[] = await read("events", {
       select:
-        "id,title,venue,description,category,lng,lat,starts_at,ends_at,recurrence,price,is_free,promoted,ticket_url,source_url",
+        "id,title,venue,address,description,category,lng,lat,starts_at,ends_at,recurrence,price,is_free,promoted,ticket_url,source_url,source_kind,image_url",
       promoted: "eq.false",
       or: "(ends_at.gte." + now.toISOString() + ",recurrence.not.is.null)",
       order: "id.asc",
